@@ -243,6 +243,48 @@
     .gal-dot{ display:none; }
   }
 
+  /* ---------- featured designs carousel (images come from images/carousel/) ---------- */
+  .car-section{ padding:60px 0 20px; }
+  .car-section[hidden]{ display:none; }
+  .car-wrap{ position:relative; }
+  .car-track{
+    position:relative; display:flex; align-items:center; gap:16px;
+    overflow-x:auto; overflow-y:hidden; padding:10px 0 18px;
+    scroll-snap-type:x mandatory; scroll-behavior:smooth; -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain; scrollbar-width:none; cursor:grab;
+  }
+  .car-track::-webkit-scrollbar{ display:none; }
+  .car-track.dragging{ cursor:grabbing; scroll-snap-type:none; scroll-behavior:auto; }
+  .car-spacer{ flex:0 0 auto; width:0; height:1px; }
+  .car-slide{
+    flex:0 0 auto; height:420px; scroll-snap-align:center;
+    border-radius:14px; overflow:hidden; background:#fff;
+    box-shadow:var(--shadow);
+    opacity:.5; transform:scale(.92); transition:opacity .35s ease, transform .35s ease;
+  }
+  .car-slide.active{ opacity:1; transform:scale(1); }
+  .car-slide img{
+    display:block; height:100%; width:auto; max-width:88vw; object-fit:contain;
+    cursor:pointer; user-select:none; -webkit-user-drag:none;
+  }
+  .car-arrow{
+    position:absolute; top:calc(50% - 6px); transform:translateY(-50%); z-index:3;
+    width:46px; height:46px; border-radius:50%; border:none;
+    background:rgba(18,22,58,.8); color:#fff; font-size:24px; line-height:1;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 16px rgba(18,22,58,.25); transition:background .2s ease;
+  }
+  .car-arrow:hover{ background:var(--navy); }
+  .car-arrow.prev{ left:6px; }
+  .car-arrow.next{ right:6px; }
+  @media (hover:none){ .car-arrow{ display:none; } }   /* touch screens just swipe */
+  .car-meta{ display:flex; align-items:center; justify-content:center; gap:14px; margin-top:4px; }
+  .car-counter{ font-size:12px; font-weight:700; letter-spacing:1px; color:var(--muted); min-width:54px; text-align:center; }
+  .car-progress{ width:min(260px,50vw); height:4px; border-radius:4px; background:#d7dbf0; overflow:hidden; }
+  .car-progress i{ display:block; height:100%; width:0; background:var(--grad); border-radius:4px; transition:width .35s ease; }
+  @media (max-width:600px){ .car-slide{ height:280px; } .car-section{ padding-top:44px; } }
+  @media (prefers-reduced-motion: reduce){ .car-track{ scroll-behavior:auto; } .car-slide{ transition:none; } }
+
   /* ---------- fullscreen image viewer ---------- */
   .fs-viewer{
     position:fixed; inset:0; z-index:9999;
@@ -700,6 +742,30 @@
   </div>
 </section>
 
+<!-- ================= FEATURED DESIGNS CAROUSEL ================= -->
+<!-- Upload your featured designs to the "images/carousel" folder on GitHub, named 1.jpg, 2.jpg, 3.jpg ...
+     (.png and .webp also work). This whole section stays hidden until at least one image is found. -->
+<section class="car-section" hidden>
+  <div class="wrap">
+    <div class="gal-head reveal">
+      <span class="gal-script">Featured</span>
+      <h2 class="gal-title">Featured Designs</h2>
+    </div>
+    <div class="car-wrap">
+      <button class="car-arrow prev" id="carPrev" type="button" aria-label="Previous design">&#8249;</button>
+      <div class="car-track" id="carTrack">
+        <div class="car-spacer" id="carSpacerStart" style="order:-1"></div>
+        <div class="car-spacer" id="carSpacerEnd" style="order:99999"></div>
+      </div>
+      <button class="car-arrow next" id="carNext" type="button" aria-label="Next design">&#8250;</button>
+    </div>
+    <div class="car-meta">
+      <span class="car-counter" id="carCounter"></span>
+      <div class="car-progress"><i id="carBar"></i></div>
+    </div>
+  </div>
+</section>
+
 <!-- ================= RECENT DESIGNS ================= -->
 <section class="projects gal-section" id="designs">
   <span class="gal-dot d1"></span><span class="gal-dot d2"></span><span class="gal-dot d3"></span><span class="gal-dot d4"></span>
@@ -1143,15 +1209,18 @@
   };
 
   // ---- mosaic design gallery: every image visible, filter tabs on top ----
-  // Each category has room for 50 photos. Photos are checked in small batches; one that
-  // doesn't exist yet is simply skipped (no gap, no broken icon), and a category stops
-  // being checked once a whole batch comes back empty.
+  // The page asks GitHub which files are inside each images/ folder, so every photo you
+  // upload shows up automatically (any file name, any count, .jpg / .png / .webp).
+  // If GitHub can't be reached, it falls back to the numbered paths listed in galleryData.
   (function buildMosaicGallery(){
     const container = document.getElementById('designGalleries');
     const filters = document.getElementById('galFilters');
     const items = [];                       // loaded photos: { fig, img, key, index }
     const BATCH = 4;
-    const starters = [];                    // one starter per category, run when the section is near
+    const REPO_API = 'https://api.github.com/repos/ashishmisraa/Portfolio/contents/';
+    const IMG_EXT = /\.(jpe?g|png|webp|gif|avif)$/i;
+    const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
     // different visual "weights" so neighbours come out in different sizes
     const AREAS = [92000, 50000, 30000, 68000, 40000, 112000, 34000, 60000];
 
@@ -1181,56 +1250,100 @@
       return b;
     }
     addPill('All', 'all');
-
-    Object.keys(galleryData).forEach((key, catIndex)=>{
-      const data = galleryData[key];
-      const pill = addPill(data.title, key);
+    const cats = Object.keys(galleryData).map((key, catIndex)=>{
+      const pill = addPill(galleryData[key].title, key);
       pill.hidden = true;                   // shown as soon as this category has one real photo
-      const total = data.images.length;
-
-      function loadImage(i){
-        return new Promise(resolve=>{
-          const img = new Image();
-          img.decoding = 'async';
-          img.draggable = false;
-          img.alt = data.title + ' photo ' + (i + 1);
-          img.onload = ()=>{
-            const fig = document.createElement('figure');
-            fig.dataset.cat = key;
-            fig.style.order = catIndex * 1000 + i;      // keeps photos in their numbered order
-            const it = { fig, img, key, index: catIndex * 3 + i };
-            const captionText = (data.captions && data.captions[i]) ? data.captions[i] : '';
-            img.addEventListener('click', ()=> openFullscreen(img.src, img.alt, captionText));
-            fig.appendChild(img);
-            const activeBtn = filters.querySelector('.gal-filter.active');
-            const f = activeBtn ? activeBtn.dataset.filter : 'all';
-            fig.hidden = !(f === 'all' || f === key);
-            container.appendChild(fig);
-            items.push(it);
-            layoutItem(it);
-            pill.hidden = false;
-            resolve(true);
-          };
-          img.onerror = ()=> resolve(false);             // not uploaded yet -> skip it
-          img.src = data.images[i];
-        });
-      }
-
-      function loadBatch(start){
-        if(start >= total) return;
-        const jobs = [];
-        for(let i = start; i < Math.min(start + BATCH, total); i++) jobs.push(loadImage(i));
-        Promise.all(jobs).then(results=>{
-          if(results.some(Boolean)) loadBatch(start + BATCH);   // found something -> keep going
-        });
-      }
-      starters.push(()=> loadBatch(0));
+      return { key, catIndex, pill };
     });
 
-    // don't download any gallery photos until the visitor is close to this section,
+    // ---- find out which files really exist in each folder (via GitHub) ----
+    async function ghList(path){
+      const r = await fetch(REPO_API + path, { headers: { Accept: 'application/vnd.github+json' } });
+      if(!r.ok) throw new Error('GitHub ' + r.status);
+      return r.json();
+    }
+    async function discoverFiles(){
+      try{
+        const cached = JSON.parse(localStorage.getItem('galleryFilesV1') || 'null');
+        if(cached && Date.now() - cached.t < 5 * 60 * 1000) return cached.lists;
+      }catch(e){}
+      try{
+        const root = await ghList('images');
+        const dirs = root.filter(x=> x.type === 'dir');
+        const lists = {};
+        await Promise.all(Object.keys(galleryData).map(async key=>{
+          const dir = dirs.find(d=> norm(d.name) === norm(key));   // matches "UI-UX", "Before-After", etc.
+          if(!dir) return;
+          try{
+            const files = await ghList(dir.path);
+            lists[key] = files
+              .filter(f=> f.type === 'file' && IMG_EXT.test(f.name))
+              .map(f=> f.name).sort(natural)
+              .map(n=> encodeURI(dir.path) + '/' + encodeURIComponent(n));
+          }catch(e){}
+        }));
+        if(Object.values(lists).some(l=> l.length)){
+          try{ localStorage.setItem('galleryFilesV1', JSON.stringify({ t: Date.now(), lists })); }catch(e){}
+        }
+        return lists;
+      }catch(e){ return null; }             // GitHub unreachable / rate-limited -> numbered fallback
+    }
+
+    function loadImage(cat, src, i){
+      const data = galleryData[cat.key];
+      return new Promise(resolve=>{
+        const img = new Image();
+        img.decoding = 'async';
+        img.draggable = false;
+        img.alt = data.title + ' photo ' + (i + 1);
+        img.onload = ()=>{
+          const fig = document.createElement('figure');
+          fig.dataset.cat = cat.key;
+          fig.style.order = cat.catIndex * 1000 + i;      // keeps photos in their numbered order
+          const it = { fig, img, key: cat.key, index: cat.catIndex * 3 + i };
+          const captionText = (data.captions && data.captions[i]) ? data.captions[i] : '';
+          img.addEventListener('click', ()=> openFullscreen(img.src, img.alt, captionText));
+          fig.appendChild(img);
+          const activeBtn = filters.querySelector('.gal-filter.active');
+          const f = activeBtn ? activeBtn.dataset.filter : 'all';
+          fig.hidden = !(f === 'all' || f === cat.key);
+          container.appendChild(fig);
+          items.push(it);
+          layoutItem(it);
+          cat.pill.hidden = false;
+          resolve(true);
+        };
+        img.onerror = ()=> resolve(false);                // missing file -> skip it
+        img.src = src;
+      });
+    }
+
+    function runCategory(cat, srcs, listed){
+      function batch(start){
+        if(start >= srcs.length) return;
+        const jobs = [];
+        for(let i = start; i < Math.min(start + BATCH, srcs.length); i++) jobs.push(loadImage(cat, srcs[i], i));
+        Promise.all(jobs).then(results=>{
+          // listed files all exist, so keep going; for guessed numbers stop after an empty batch
+          if(listed || results.some(Boolean)) batch(start + BATCH);
+        });
+      }
+      batch(0);
+    }
+
+    function startAll(){
+      if(startAll.done) return;
+      startAll.done = true;
+      discoverFiles().then(lists=>{
+        cats.forEach(cat=>{
+          const listed = !!(lists && lists[cat.key] && lists[cat.key].length);
+          runCategory(cat, listed ? lists[cat.key] : galleryData[cat.key].images, listed);
+        });
+      });
+    }
+
+    // don't download anything until the visitor is close to this section,
     // so the top of the page loads fast
-    let started = false;
-    function startAll(){ if(started) return; started = true; starters.forEach(fn=> fn()); }
     const gallerySection = document.getElementById('designs');
     if('IntersectionObserver' in window){
       const io = new IntersectionObserver((entries)=>{
@@ -1247,6 +1360,154 @@
       clearTimeout(t);
       t = setTimeout(()=> items.forEach(layoutItem), 150);
     });
+  })();
+
+  // ---- featured designs carousel ----
+  // Reads photos from images/carousel/ (1.jpg, 2.jpg, ... up to 30; .png/.webp also accepted).
+  // Swipe on phones; drag, arrows or auto-play on desktop. Hidden until a photo exists.
+  (function buildCarousel(){
+    const section = document.querySelector('.car-section');
+    const track = document.getElementById('carTrack');
+    const spacerStart = document.getElementById('carSpacerStart');
+    const spacerEnd = document.getElementById('carSpacerEnd');
+    const prevBtn = document.getElementById('carPrev');
+    const nextBtn = document.getElementById('carNext');
+    const counter = document.getElementById('carCounter');
+    const bar = document.getElementById('carBar');
+    const FOLDER = 'images/carousel/';
+    const EXTS = ['jpg', 'png', 'webp'];
+    const MAX = 30, BATCH = 4, GAP = 16, AUTOPLAY_MS = 3800;
+    const slides = [];                       // { el, order }
+    let current = 0, lastTouch = 0, hovering = false, inView = true;
+
+    const sorted = ()=> slides.slice().sort((a, b)=> a.order - b.order);
+
+    function layout(){
+      const list = sorted();
+      if(!list.length) return;
+      const cw = track.clientWidth;
+      const first = list[0].el.offsetWidth, last = list[list.length - 1].el.offsetWidth;
+      spacerStart.style.width = Math.max(0, cw / 2 - first / 2 - GAP) + 'px';
+      spacerEnd.style.width = Math.max(0, cw / 2 - last / 2 - GAP) + 'px';
+      updateActive();
+    }
+
+    function updateActive(){
+      const list = sorted();
+      if(!list.length) return;
+      const center = track.scrollLeft + track.clientWidth / 2;
+      let best = 0, bestDist = Infinity;
+      list.forEach((s, i)=>{
+        const d = Math.abs(s.el.offsetLeft + s.el.offsetWidth / 2 - center);
+        if(d < bestDist){ bestDist = d; best = i; }
+      });
+      current = best;
+      list.forEach((s, i)=> s.el.classList.toggle('active', i === best));
+      counter.textContent = (best + 1) + ' / ' + list.length;
+      bar.style.width = ((best + 1) / list.length * 100) + '%';
+    }
+
+    function goTo(i){
+      const list = sorted();
+      if(!list.length) return;
+      i = (i + list.length) % list.length;   // wraps around
+      const el = list[i].el;
+      track.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - track.clientWidth / 2, behavior: 'smooth' });
+    }
+
+    prevBtn.addEventListener('click', ()=>{ lastTouch = Date.now(); goTo(current - 1); });
+    nextBtn.addEventListener('click', ()=>{ lastTouch = Date.now(); goTo(current + 1); });
+
+    let ticking = false;
+    track.addEventListener('scroll', ()=>{
+      if(ticking) return;
+      ticking = true;
+      requestAnimationFrame(()=>{ updateActive(); ticking = false; });
+    }, { passive: true });
+    window.addEventListener('resize', layout);
+
+    // desktop: click-and-drag; phones use native swipe
+    let isDown = false, startX = 0, startScroll = 0, moved = false;
+    track.addEventListener('pointerdown', (e)=>{
+      lastTouch = Date.now();
+      if(e.pointerType !== 'mouse' || e.button !== 0) return;
+      isDown = true; moved = false; startX = e.clientX; startScroll = track.scrollLeft;
+    });
+    window.addEventListener('pointermove', (e)=>{
+      if(!isDown) return;
+      const dx = e.clientX - startX;
+      if(Math.abs(dx) > 5){ moved = true; track.classList.add('dragging'); }
+      if(moved) track.scrollLeft = startScroll - dx;
+    });
+    window.addEventListener('pointerup', ()=>{
+      if(!isDown) return;
+      isDown = false;
+      track.classList.remove('dragging');
+      setTimeout(()=>{ moved = false; goTo(current); }, 0);   // settle on the nearest slide
+    });
+    track.addEventListener('touchstart', ()=>{ lastTouch = Date.now(); }, { passive: true });
+    track.addEventListener('mouseenter', ()=>{ hovering = true; });
+    track.addEventListener('mouseleave', ()=>{ hovering = false; });
+
+    // gentle auto-play (off for visitors who prefer reduced motion)
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!reduceMotion){
+      if('IntersectionObserver' in window){
+        new IntersectionObserver((en)=>{ inView = en.some(x=> x.isIntersecting); }, { threshold: 0.25 }).observe(section);
+      }
+      setInterval(()=>{
+        if(document.hidden || hovering || !inView) return;
+        if(Date.now() - lastTouch < 6000) return;
+        if(sorted().length > 1) goTo(current + 1);
+      }, AUTOPLAY_MS);
+    }
+
+    // load images: try .jpg, then .png, then .webp for every number; skip any that don't exist
+    function loadSlide(i, extIndex){
+      return new Promise(resolve=>{
+        const img = new Image();
+        img.decoding = 'async';
+        img.draggable = false;
+        img.alt = 'Featured design ' + i + ' by Ashish Mishra';
+        img.onload = ()=>{
+          const el = document.createElement('div');
+          el.className = 'car-slide';
+          el.style.order = i;
+          img.addEventListener('click', ()=>{ if(!moved) openFullscreen(img.src, img.alt, ''); });
+          el.appendChild(img);
+          track.appendChild(el);
+          slides.push({ el, order: i });
+          section.hidden = false;
+          layout();
+          resolve(true);
+        };
+        img.onerror = ()=>{
+          if(extIndex + 1 < EXTS.length) loadSlide(i, extIndex + 1).then(resolve);
+          else resolve(false);
+        };
+        img.src = FOLDER + i + '.' + EXTS[extIndex];
+      });
+    }
+    function loadBatch(start){
+      if(start > MAX) return;
+      const jobs = [];
+      for(let i = start; i < Math.min(start + BATCH, MAX + 1); i++) jobs.push(loadSlide(i, 0));
+      Promise.all(jobs).then(r=>{ if(r.some(Boolean)) loadBatch(start + BATCH); });
+    }
+
+    // only start downloading when the visitor is getting close to this part of the page
+    let started = false;
+    function start(){ if(started) return; started = true; loadBatch(1); }
+    if('IntersectionObserver' in window){
+      // the section is hidden until an image exists, so watch the gallery section just below it
+      const anchor = document.getElementById('designs') || document.body;
+      const io = new IntersectionObserver((en)=>{
+        if(en.some(x=> x.isIntersecting)){ start(); io.disconnect(); }
+      }, { rootMargin: '1400px 0px' });
+      io.observe(anchor);
+    } else {
+      window.addEventListener('load', start);
+    }
   })();
 
   // ---- fullscreen image viewer: click any gallery photo to open it full screen ----
@@ -1280,4 +1541,4 @@
   </script>
 
 </body>
-</html> 
+</html>
