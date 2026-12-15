@@ -285,6 +285,75 @@
   @media (max-width:600px){ .car-slide{ height:280px; } .car-section{ padding-top:44px; } }
   @media (prefers-reduced-motion: reduce){ .car-track{ scroll-behavior:auto; } .car-slide{ transition:none; } }
 
+  /* ---------- "available for work" badge ---------- */
+  .avail-badge{
+    position:relative; z-index:1; display:flex; width:fit-content; align-items:center; gap:9px;
+    margin:0 0 14px; padding:7px 14px 7px 12px; border-radius:30px;
+    background:#e8f8ee; border:1px solid #bfe9cd; color:#14703a; font-size:12px; font-weight:600;
+  }
+  .avail-badge .dot{
+    width:9px; height:9px; border-radius:50%; background:#22c55e;
+    animation:availPulse 1.8s infinite;
+  }
+  @keyframes availPulse{
+    0%{ box-shadow:0 0 0 0 rgba(34,197,94,.55); }
+    70%{ box-shadow:0 0 0 9px rgba(34,197,94,0); }
+    100%{ box-shadow:0 0 0 0 rgba(34,197,94,0); }
+  }
+  @media (prefers-reduced-motion: reduce){ .avail-badge .dot{ animation:none; } }
+  @media (max-width:520px){ .avail-badge{ font-size:11px; padding:6px 12px 6px 10px; } }
+
+  /* ---------- WhatsApp floating button + contact buttons ---------- */
+  .wa-float{
+    position:fixed; left:22px; bottom:26px; z-index:500;
+    width:54px; height:54px; border-radius:50%; background:#25d366; color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 10px 24px rgba(37,211,102,.4); transition:transform .2s ease;
+  }
+  .wa-float:hover{ transform:scale(1.08); }
+  .wa-float svg{ width:28px; height:28px; fill:#fff; }
+  .btn[hidden]{ display:none; }
+  .btn-wa{ background:#25d366; color:#fff; box-shadow:0 10px 20px rgba(37,211,102,.3); }
+  .btn-wa:hover{ transform:translateY(-2px); }
+  .btn-wa svg{ width:18px; height:18px; fill:#fff; }
+  .btn-ghost{ background:rgba(255,255,255,.1); color:#fff; border:1.5px solid rgba(255,255,255,.35); }
+  .btn-ghost:hover{ background:rgba(255,255,255,.2); }
+  .contact-actions{ display:flex; flex-wrap:wrap; gap:12px; margin-bottom:26px; }
+  .social-row a[hidden]{ display:none; }
+  .social-row a.behance{ font-weight:800; font-size:15px; color:#fff; letter-spacing:-.5px; }
+
+  /* ---------- hover card on gallery photos (title + tools) ---------- */
+  .mosaic figure{ position:relative; }
+  .gal-info{
+    position:absolute; left:0; right:0; bottom:0; padding:30px 12px 10px;
+    background:linear-gradient(180deg, rgba(8,10,26,0), rgba(8,10,26,.86));
+    color:#fff; display:flex; flex-direction:column; gap:2px; pointer-events:none;
+    opacity:0; transform:translateY(8px); transition:opacity .25s ease, transform .25s ease;
+  }
+  .gal-info b{ font-size:13px; font-weight:700; line-height:1.25; }
+  .gal-info span{ font-size:11px; color:#c9cdea; letter-spacing:.3px; }
+  .mosaic figure:hover .gal-info, .mosaic figure:focus-within .gal-info{ opacity:1; transform:none; }
+  @media (hover:none){ .gal-info{ display:none; } }   /* phones: the title + tools show when a photo is opened */
+
+  /* ---------- testimonials ---------- */
+  .testi-section{ padding:60px 0 20px; }
+  .testi-section[hidden]{ display:none; }
+  .testi-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:22px; }
+  .testi-card{ background:var(--card); border-radius:18px; padding:28px 26px; box-shadow:var(--shadow); position:relative; }
+  .testi-card::before{ content:"\201C"; position:absolute; top:6px; left:18px; font-family:'Playfair Display',serif; font-size:64px; line-height:1; color:#ffc9d6; }
+  .testi-card p{ position:relative; margin:18px 0 18px; font-size:14.5px; line-height:1.75; color:#3d4163; font-style:italic; }
+  .testi-card .who b{ display:block; font-size:14px; color:var(--navy); }
+  .testi-card .who span{ font-size:12.5px; color:var(--muted); }
+
+  /* ---------- motion / reel section (dark; stays hidden until videos exist in /videos) ---------- */
+  .reel-section{ padding:70px 0; background:#0b0d1c; margin-top:40px; }
+  .reel-section[hidden]{ display:none; }
+  .reel-section .gal-title{ color:#fff; }
+  .reel-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:22px; }
+  .reel-card{ margin:0; }
+  .reel-card video{ display:block; width:100%; aspect-ratio:16/9; background:#000; border-radius:12px; object-fit:contain; }
+  .reel-card figcaption{ margin-top:10px; font-size:13px; font-weight:600; color:#d7dbf0; letter-spacing:.3px; }
+
   /* ---------- fullscreen image viewer ---------- */
   .fs-viewer{
     position:fixed; inset:0; z-index:9999;
@@ -620,6 +689,7 @@
       <div class="role-label">Graphic Designer<span class="arrow">&#8595;</span></div>
     </div>
     <div class="hero-text reveal show">
+      <div class="avail-badge"><span class="dot"></span>Available for freelance &amp; full-time</div>
       <span class="eyebrow-tag">PORTFOLIO</span>
       <div class="hero-ghost" aria-hidden="true">Creative</div>
       <h1 class="sub">Graphic Designer.</h1>
@@ -798,6 +868,19 @@
   </div>
 </section>
 
+<!-- ================= MOTION / REELS =================
+     Stays completely hidden until you upload videos. Create a "videos" folder in the repo
+     and add .mp4 files (name them like Brand-Promo-Reel.mp4 - the name becomes the caption). -->
+<section class="reel-section" hidden>
+  <div class="wrap">
+    <div class="gal-head reveal">
+      <span class="gal-script">Motion</span>
+      <h2 class="gal-title">Reels &amp; Motion</h2>
+    </div>
+    <div class="reel-grid" id="reelGrid"></div>
+  </div>
+</section>
+
 <!-- ================= EDUCATION ================= -->
 <section class="education" id="education">
   <div class="wrap">
@@ -875,6 +958,19 @@
   </div>
 </div>
 
+<!-- ================= TESTIMONIALS =================
+     Add real quotes in the "testimonials" list in the script at the bottom of this file.
+     The section stays hidden until at least one is added. -->
+<section class="testi-section" hidden>
+  <div class="wrap">
+    <div class="gal-head reveal">
+      <span class="gal-script">Kind words</span>
+      <h2 class="gal-title">Testimonials</h2>
+    </div>
+    <div class="testi-grid" id="testiGrid"></div>
+  </div>
+</section>
+
 <!-- ================= CONTACT ================= -->
 <section class="contact" id="contact">
   <div class="wrap">
@@ -882,7 +978,13 @@
       <div>
         <h2>Let's Work Together</h2>
         <p>I may not have a lot of experience, but I'm full of enthusiasm for design and eager to learn — always looking for ways to improve and bring new ideas to the table.</p>
-        <a class="btn btn-grad" id="resumeDownload" download="Ashish_Mishra_Resume.pdf" style="margin-bottom:26px;">⬇ Download Resume (PDF)</a>
+        <div class="contact-actions">
+          <a class="btn btn-wa" href="https://wa.me/917208446505?text=Hi%20Ashish%2C%20I%20saw%20your%20portfolio%20and%20would%20like%20to%20talk%20about%20a%20project." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg> Chat on WhatsApp</a>
+          <a class="btn btn-grad" href="tel:+917208446505">📞 Book a call</a>
+          <a class="btn btn-grad" id="resumeDownload" download="Ashish_Mishra_Resume.pdf">⬇ Resume (PDF)</a>
+          <!-- Upload your PDF portfolio to the repo root as Ashish-Mishra-Portfolio.pdf. The button hides itself until that file exists. -->
+          <a class="btn btn-ghost" id="portfolioDownload" href="Ashish-Mishra-Portfolio.pdf" download="Ashish_Mishra_Portfolio.pdf">⬇ Portfolio (PDF)</a>
+        </div>
         <div class="social-row">
           <!-- Replace each href="#" below with your real profile link -->
           <a href="https://www.facebook.com/aashishmisraa" target="_blank" rel="noopener" aria-label="Facebook">
@@ -897,6 +999,8 @@
           <a href="https://www.linkedin.com/in/ashish5111996/" target="_blank" rel="noopener" aria-label="LinkedIn">
             <svg viewBox="0 0 24 24"><path d="M6.94 5a2 2 0 1 1-4-.02 2 2 0 0 1 4 .02ZM7 8.48H3V21h4V8.48Zm6.32 0H9.34V21h3.94v-6.57c0-3.66 4.77-3.96 4.77 0V21H22v-7.93c0-6.17-7.06-5.94-8.68-2.91V8.48Z"/></svg>
           </a>
+          <!-- Behance: replace YOUR-USERNAME with your Behance username. The icon stays hidden until you do. -->
+          <a class="behance" href="https://www.behance.net/ashishmishra64" target="_blank" rel="noopener" aria-label="Behance">B&#275;</a>
         </div>
       </div>
       <div class="contact-info">
@@ -911,6 +1015,8 @@
 </section>
 
 <footer>Copyright © 2026 Ashish Mishra. All rights reserved.</footer>
+
+<a class="wa-float" href="https://wa.me/917208446505?text=Hi%20Ashish%2C%20I%20saw%20your%20portfolio%20and%20would%20like%20to%20talk%20about%20a%20project." target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a>
 
 <button id="backToTop" aria-label="Back to top">&#8593;</button>
 
@@ -1230,6 +1336,29 @@
     }
   };
 
+  // ---- details shown when you hover a gallery photo, plus the tag each design is filed under ----
+  // To describe a photo, add a line under its category. The key is the FILE NAME WITHOUT the
+  // extension, in lowercase (12.jpg -> "12", Diwali-Post.png -> "diwali-post").
+  //   tag   : Social, Logo, Print ... (each tag gets its own filter tab; designs without a tag
+  //           stay under the general "Designs" tab until you tag them)
+  //   title : name shown on hover        tools : e.g. "Photoshop · Illustrator"
+  // Example:  "12": { title: "Festival Offer Post", tools: "Photoshop", tag: "Social" },
+  const galleryMeta = {
+    designs: {
+      // "2": { title: "", tools: "", tag: "Social" },
+    },
+    uiux: {},
+    photography: {},
+    beforeafter: {}
+  };
+  // used when a photo has no tools listed of its own (edit freely)
+  const categoryDefaults = {
+    designs: { tools: 'Photoshop · Illustrator' },
+    uiux: { tools: 'Figma · Adobe XD' },
+    photography: { tools: 'Photoshop' },
+    beforeafter: { tools: 'Photoshop' }
+  };
+
   // ---- mosaic design gallery: every image visible, filter tabs on top ----
   // The page asks GitHub which files are inside each images/ folder, so every photo you
   // upload shows up automatically (any file name, any count, .jpg / .png / .webp).
@@ -1257,26 +1386,33 @@
       it.fig.style.width = sizeFor(it.img, it.index) + 'px';
     }
 
-    // filter tabs: ALL + one per category
-    function addPill(label, filter){
+    // filter tabs: ALL, then one tab per design TAG (Social, Logo, Print ...), then the other
+    // categories. A tab only appears once at least one photo for it has loaded.
+    const pills = {};
+    function activeFilter(){
+      const b = filters.querySelector('.gal-filter.active');
+      return b ? b.dataset.filter : 'all';
+    }
+    function addPill(label, filter, order){
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'gal-filter' + (filter === 'all' ? ' active' : '');
       b.dataset.filter = filter;
       b.textContent = label;
+      b.style.order = order;
       b.addEventListener('click', ()=>{
         filters.querySelectorAll('.gal-filter').forEach(x=> x.classList.toggle('active', x === b));
-        items.forEach(it=>{ it.fig.hidden = !(filter === 'all' || it.key === filter); });
+        items.forEach(it=>{ it.fig.hidden = !(filter === 'all' || it.filter === filter); });
       });
       filters.appendChild(b);
+      pills[filter] = b;
       return b;
     }
-    addPill('All', 'all');
-    const cats = Object.keys(galleryData).map((key, catIndex)=>{
-      const pill = addPill(galleryData[key].title, key);
-      pill.hidden = true;                   // shown as soon as this category has one real photo
-      return { key, catIndex, pill };
-    });
+    function ensurePill(filter, label, order){ return pills[filter] || addPill(label, filter, order); }
+    addPill('All', 'all', 0);
+    const TAG_ORDER = ['social', 'logo', 'print', 'branding', 'poster', 'packaging', 'banner', 'illustration'];
+    function tagOrder(tag){ const i = TAG_ORDER.indexOf(tag.toLowerCase()); return i >= 0 ? 10 + i : 30; }
+    const cats = Object.keys(galleryData).map((key, catIndex)=> ({ key, catIndex }));
 
     // ---- find out which files really exist in each folder (via GitHub) ----
     async function ghList(path){
@@ -1323,21 +1459,35 @@
           fig.dataset.cat = cat.key;
           fig.style.order = cat.catIndex * 1000 + i;      // keeps photos in their numbered order
           const it = { fig, img, key: cat.key, index: cat.catIndex * 3 + i };
+          const fileBase = decodeURIComponent(src.split('/').pop()).replace(/\.[^.]+$/, '').toLowerCase();
+          const meta = (galleryMeta[cat.key] && galleryMeta[cat.key][fileBase]) || {};
           const captionText = (data.captions && data.captions[i]) ? data.captions[i] : '';
-          it.caption = captionText;
+          const title = meta.title || captionText || data.title;
+          const tools = meta.tools || (categoryDefaults[cat.key] && categoryDefaults[cat.key].tools) || '';
+          it.caption = tools ? title + ' — ' + tools : title;
+          img.alt = title + (tools ? ' (' + tools + ')' : '') + ' — by Ashish Mishra';
+          // which filter tab this photo lives under: its tag if it has one, otherwise its category
+          let label, order;
+          if(meta.tag){ it.filter = 'tag:' + meta.tag.toLowerCase(); label = meta.tag; order = tagOrder(meta.tag); }
+          else { it.filter = cat.key; label = data.title; order = cat.key === 'designs' ? 40 : 40 + cat.catIndex * 10; }
           img.addEventListener('click', ()=>{
             // browse through whatever is currently showing (respects the active filter tab)
             const shown = items.filter(x=> !x.fig.hidden).sort((a, b)=> a.fig.style.order - b.fig.style.order);
             openFullscreen(shown.map(x=> ({ src: x.img.src, alt: x.img.alt, caption: x.caption || '' })), shown.indexOf(it));
           });
           fig.appendChild(img);
-          const activeBtn = filters.querySelector('.gal-filter.active');
-          const f = activeBtn ? activeBtn.dataset.filter : 'all';
-          fig.hidden = !(f === 'all' || f === cat.key);
+          // hover card: title + tools (desktop)
+          const info = document.createElement('div');
+          info.className = 'gal-info';
+          const t = document.createElement('b'); t.textContent = title; info.appendChild(t);
+          if(tools){ const sp = document.createElement('span'); sp.textContent = tools; info.appendChild(sp); }
+          fig.appendChild(info);
+          const f = activeFilter();
+          fig.hidden = !(f === 'all' || f === it.filter);
           container.appendChild(fig);
           items.push(it);
           layoutItem(it);
-          cat.pill.hidden = false;
+          ensurePill(it.filter, label, order);
           resolve(true);
         };
         img.onerror = ()=> resolve(false);                // missing file -> skip it
@@ -1539,6 +1689,87 @@
     } else {
       window.addEventListener('load', start);
     }
+  })();
+
+  // ---- Behance icon stays hidden until you put your own username in the link ----
+  document.querySelectorAll('.social-row a[href*="YOUR-USERNAME"]').forEach(a=>{ a.hidden = true; });
+
+  // ---- PDF portfolio button: hide it until Ashish-Mishra-Portfolio.pdf exists in the repo ----
+  (function(){
+    const a = document.getElementById('portfolioDownload');
+    if(!a || !window.fetch) return;
+    fetch(a.getAttribute('href'), { method: 'HEAD' })
+      .then(r=>{ if(!r.ok) a.hidden = true; })
+      .catch(()=>{});                       // offline / local file: leave it as it is
+  })();
+
+  // ---- testimonials ----
+  // Add real quotes here (with permission). The section stays hidden while this list is empty.
+  //   { quote: "Ashish delivered every post on time and on brand.", name: "Client Name", role: "Marketing Manager, Company" },
+  const testimonials = [
+  ];
+  (function(){
+    const grid = document.getElementById('testiGrid');
+    if(!grid || !testimonials.length) return;
+    testimonials.forEach(tm=>{
+      const card = document.createElement('div'); card.className = 'testi-card';
+      const q = document.createElement('p'); q.textContent = tm.quote; card.appendChild(q);
+      const who = document.createElement('div'); who.className = 'who';
+      const n = document.createElement('b'); n.textContent = tm.name; who.appendChild(n);
+      if(tm.role){ const r = document.createElement('span'); r.textContent = tm.role; who.appendChild(r); }
+      card.appendChild(who);
+      grid.appendChild(card);
+    });
+    document.querySelector('.testi-section').hidden = false;
+  })();
+
+  // ---- motion / reels: shows up by itself once videos are uploaded to the "videos" folder ----
+  (function(){
+    const section = document.querySelector('.reel-section');
+    const grid = document.getElementById('reelGrid');
+    if(!section || !grid) return;
+    const VIDEO_EXT = /\.(mp4|webm|m4v|mov)$/i;
+    const natural = (a, b)=> a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    function prettyName(file, n){
+      const base = decodeURIComponent(file).replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+      return /^\d+$/.test(base) ? 'Reel ' + base : base || ('Reel ' + n);
+    }
+    function addVideo(path, n){
+      const fig = document.createElement('figure'); fig.className = 'reel-card';
+      const v = document.createElement('video');
+      v.controls = true; v.playsInline = true; v.preload = 'metadata';
+      v.src = path + '#t=0.1';                          // shows a first-frame preview
+      v.addEventListener('play', ()=>{                  // only one video plays at a time
+        grid.querySelectorAll('video').forEach(o=>{ if(o !== v) o.pause(); });
+      });
+      const cap = document.createElement('figcaption'); cap.textContent = prettyName(path.split('/').pop(), n);
+      fig.appendChild(v); fig.appendChild(cap);
+      grid.appendChild(fig);
+      section.hidden = false;
+    }
+    async function load(){
+      try{
+        const r = await fetch('https://api.github.com/repos/ashishmisraa/Portfolio/contents/videos', { headers: { Accept: 'application/vnd.github+json' } });
+        if(!r.ok) throw new Error(r.status);
+        const files = (await r.json()).filter(x=> x.type === 'file' && VIDEO_EXT.test(x.name)).map(x=> x.name).sort(natural);
+        files.forEach((name, i)=> addVideo('videos/' + encodeURIComponent(name), i + 1));
+      }catch(e){
+        // GitHub not reachable (or no videos folder yet): try videos/1.mp4, 2.mp4 ... and stop at the first gap
+        for(let i = 1; i <= 12; i++){
+          try{
+            const h = await fetch('videos/' + i + '.mp4', { method: 'HEAD' });
+            if(!h.ok) break;
+            addVideo('videos/' + i + '.mp4', i);
+          }catch(err){ break; }
+        }
+      }
+    }
+    // only look when the visitor is getting close to the design section
+    const anchor = document.getElementById('designs');
+    if('IntersectionObserver' in window && anchor){
+      const io = new IntersectionObserver(en=>{ if(en.some(x=> x.isIntersecting)){ load(); io.disconnect(); } }, { rootMargin: '1400px 0px' });
+      io.observe(anchor);
+    } else { window.addEventListener('load', load); }
   })();
 
   // ---- fullscreen image viewer ----
